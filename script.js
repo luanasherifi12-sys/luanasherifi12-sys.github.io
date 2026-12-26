@@ -22,18 +22,20 @@ function setLang(next) {
   lang = next;
   root.lang = lang;
   translatable.forEach((el) => { el.textContent = el.dataset[lang]; });
-  $("lang").textContent = t("EN", "SQ");
-  $("lang").setAttribute("aria-label", t("Switch to English", "Kalo në shqip"));
+  all("[data-lang]").forEach((button) => {
+    button.textContent = t("EN", "SQ");
+    button.setAttribute("aria-label", t("Switch to English", "Kalo në shqip"));
+  });
   store.set("lang", lang);
   onLanguage.forEach((redraw) => redraw());
 }
-$("lang").addEventListener("click", () => setLang(t("en", "sq")));
+all("[data-lang]").forEach((button) => button.addEventListener("click", () => setLang(t("en", "sq"))));
 
 /* ---------- One loop. Every part registers an update and runs only while visible ---------- */
 const parts = [];
 const watcher = new IntersectionObserver((entries) => entries.forEach((e) => {
   const part = parts.find((p) => p.el === e.target);
-  part.visible = e.isIntersecting;
+  if (part) part.visible = e.isIntersecting;
 }), { rootMargin: "10%" });
 function animate(el, update) {
   const part = { el, update, visible: false };
@@ -49,32 +51,33 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
-/* ---------- The name: five columns on springs. The mouse pulls them wide ---------- */
+/* ---------- The name: five columns on springs. The mouse pulls them wide, and a grip bends them ---------- */
 const PAD = 14;
-const LABEL = () => (innerWidth <= 800 ? 128 : 46); // room for the chapter name under the letter
+const isPhone = () => innerWidth <= 800; // the same breakpoint as in style.css
+const LABEL = () => (isPhone() ? 128 : 46); // room for the chapter name under the letter
 
 function makeWord(el, { intro = false, rise = () => 1 } = {}) {
-  const cols = all(".col", el).map((a, i) => ({ a, i, path: a.querySelector("path"), type: a.dataset.letter, size: 1, speed: 0, joint: 0.5 }));
+  const cols = all(".col", el).map((a, i) => ({ a, i, svg: a.querySelector("svg"), path: a.querySelector("path"), type: a.dataset.letter, size: 1, speed: 0, joint: 0.5, bend: { x: 0, y: 0, vx: 0, vy: 0, at: 0.4 } }));
   let pull = null; // where the mouse is, 0..1
   let jointGoal = 0.5;
   let born = 0;
-  let held = null; // the letter being pulled like a rubber band
-  let loose = 0; // seconds left of wobble after letting go
+  let plucked = !intro;
+  let held = null; // the letter being pulled: { col, x, y, dx, dy }
   if (intro && !calm.matches) cols.forEach((c, i) => { c.size = i ? 0 : 1; });
+  const far = () => held && Math.hypot(held.dx, held.dy) > 12; // a real pull, not a click
 
   el.addEventListener("pointerdown", (e) => {
     const col = cols.find((c) => c.a === e.target.closest(".col"));
-    if (col) held = { col, x: e.clientX, by: 0 };
+    if (!col || calm.matches) return;
+    held = { col, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    const box = col.a.getBoundingClientRect();
+    col.bend.at = clamp((e.clientY - box.top) / box.height);
   });
-  addEventListener("pointermove", (e) => { if (held) held.by = (e.clientX - held.x) / el.clientWidth; });
-  const letGo = () => {
-    if (held && Math.abs(held.by) > 0.02) loose = 1.4;
-    setTimeout(() => { held = null; }); // after the click event, so a pull is not a click
-  };
-  addEventListener("pointerup", letGo);
+  addEventListener("pointermove", (e) => { if (held) { held.dx = e.clientX - held.x; held.dy = e.clientY - held.y; } });
+  addEventListener("pointerup", () => { setTimeout(() => { held = null; }); }); // after the click event, so a pull is not a click
   addEventListener("pointercancel", () => { held = null; });
   el.addEventListener("dragstart", (e) => e.preventDefault());
-  el.addEventListener("click", (e) => { if (held && Math.abs(held.by) > 0.02) { e.preventDefault(); e.stopPropagation(); } }, true);
+  el.addEventListener("click", (e) => { if (far()) { e.preventDefault(); e.stopPropagation(); } }, true);
   el.addEventListener("pointermove", (e) => {
     const box = el.getBoundingClientRect();
     pull = (e.clientX - box.left) / box.width;
@@ -86,64 +89,125 @@ function makeWord(el, { intro = false, rise = () => 1 } = {}) {
     c.a.addEventListener("blur", () => { pull = null; });
   });
 
+  // A heavy spring: it follows the hand quickly, and swings past the middle when you let go
+  function swing(c, dt, w, h) {
+    const b = c.bend;
+    const mine = far() && held.col === c;
+    const gx = mine ? clamp(held.dx * 0.8, -w * 0.3, w * 0.3) : 0;
+    const gy = mine ? clamp(held.dy * 0.6, -h * 0.16, h * 0.16) : 0;
+    const drag = mine ? 24 : 6.5;
+    b.vx += ((gx - b.x) * 190 - b.vx * drag) * dt;
+    b.vy += ((gy - b.y) * 190 - b.vy * drag) * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+
   animate(el, (dt, time) => {
     born += dt;
     const width = el.clientWidth;
     const height = el.clientHeight;
     const still = calm.matches;
+    const steps = Math.max(Math.ceil(dt / 0.012), 1); // small steps keep the springs stable on slow computers
+    if (!plucked && born > 2.1) { plucked = true; cols[2].bend.vx = still ? 0 : width * 0.9; } // the A shows once that it can bend
     cols.forEach((c) => {
       let goal = 1;
       if (!still && pull !== null) goal = 0.7 + 2.6 * Math.exp(-(((c.i + 0.5) / 5 - pull) ** 2) / 0.022);
-      else if (!still) goal = 1 + 0.5 * Math.sin(time * 0.8 + c.i * 1.7);
-      if (!still && held && Math.abs(held.by) > 0.02) goal = c === held.col ? 1 + Math.abs(held.by) * 16 : 0.45;
+      else if (!still) goal = 1 + (width > 1100 || isPhone() ? 0.5 : 0.2) * Math.sin(time * 0.8 + c.i * 1.7);
+      if (!still && far()) goal = c === held.col ? 1.6 + (Math.abs(held.dx) / width) * 12 : 0.6;
       if (intro && !still && born < 0.35 + c.i * 0.24) goal = c.i ? 0 : 1; // opening: letters arrive one by one
       if (still) { c.size = goal; return; }
-      const steps = Math.ceil(dt / 0.02); // small steps keep the spring stable on slow computers
       for (let n = 0; n < steps; n++) {
-        c.speed += ((goal - c.size) * 60 - c.speed * (loose > 0 ? 3.5 : 11)) * (dt / steps);
+        c.speed += ((goal - c.size) * 60 - c.speed * 10) * (dt / steps);
         c.size = Math.max(c.size + c.speed * (dt / steps), 0);
+        swing(c, dt / steps, width / 4, height);
       }
     });
-    loose = Math.max(loose - dt, 0);
     const near = pull === null ? 2 : Math.floor(pull * 5);
     cols.forEach((c) => { // letters further from the mouse follow later, like a wave
       c.joint += (jointGoal - c.joint) * (still ? 1 : 1 - Math.exp(-dt * (9 - Math.abs(c.i - near) * 1.8)));
     });
-    el.classList.add("ready");
+    if (!el.classList.contains("ready")) {
+      cols.forEach((c) => { c.svg.removeAttribute("viewBox"); });
+      el.classList.add("ready");
+    }
     const total = cols.reduce((sum, c) => sum + c.size, 0) || 1;
     let x = 0;
     for (const c of cols) {
       const from = Math.round(x);
       x += (c.size / total) * width;
       const w = Math.round(x) - from;
-      const up = rise(c.i);
-      const h = height * up;
+      const h = height * rise(c.i);
       c.a.style.width = `${w}px`;
       c.a.style.transform = `translate(${from}px, ${height - h}px)`;
       const pad = Math.min(PAD, w * 0.08);
+      const W = w - pad * 2;
+      const H = h - PAD - LABEL();
+      const { x: bx, y: by, at } = c.bend;
+      // The outer edges stay fixed, so a bent letter never leaves its column
+      const warp = Math.abs(bx) + Math.abs(by) < 0.6 ? null : ([px, py]) => {
+        const g = Math.exp(-(((py - at * height) / (H * 0.32)) ** 2)) * Math.sin(Math.PI * clamp(px / W));
+        return [px + clamp(bx, -W * 0.3, W * 0.3) * g, py + by * g];
+      };
       c.path.setAttribute("transform", `translate(${pad} ${PAD})`);
-      c.path.setAttribute("d", letter(c.type, w - pad * 2, h - PAD - LABEL(), c.joint));
+      c.path.setAttribute("d", letter(c.type, W, H, c.joint, undefined, undefined, warp));
     }
   });
 }
 makeWord($("word"), { intro: true });
 
-/* ---------- Scroll stages: p goes 0..1 while the stage is stuck to the screen ---------- */
+/* ---------- Scroll stages ----------
+   A stage is stuck to the screen while its track (.tall) passes by.
+   e  0..1  how far the chapter has arrived
+   p  0..1  the scroll after that
+   All chapters but the first arrive through a "door": a circle that grows out of the ball ([data-seed])
+   at the end of the previous chapter. The seed there stands still, because that block is pinned. */
+const chapters = all(".chapter");
+const screenHeight = () => chapters[0].querySelector(".stage").clientHeight; // without the docked navigation
+const DOOR = 0.6; // the same share as --door in style.css
+const stages = new Map(); // section -> its state, so a jump can restart the letter
 let snap = true; // after a jump, skip the smoothing
-function stage(name, draw) {
+
+function stage(name, draw, { tail = 0 } = {}) {
   const el = document.querySelector(`[data-stage="${name}"]`);
   const box = el.querySelector(".stage");
-  let p = 0;
+  const section = el.closest(".chapter");
+  const number = chapters.indexOf(section);
+  const seed = number > 0 ? chapters[number - 1].querySelector.bind(chapters[number - 1], "[data-seed]") : null;
+  const state = { e: 0, p: 0 };
+  stages.set(section, state);
   animate(el, (dt) => {
+    const w = box.clientWidth;
     const h = box.clientHeight;
-    const goal = clamp(-el.getBoundingClientRect().top / (el.offsetHeight - h));
-    p = snap || calm.matches ? goal : p + (goal - p) * (1 - Math.exp(-dt * 10));
-    draw(p, box.clientWidth, h);
+    const door = number > 0 ? h * DOOR : 0;
+    const past = -el.getBoundingClientRect().top;
+    const enter = number > 0 ? clamp(past / door) : clamp((past + h) / h);
+    const goal = clamp((past - door) / (el.offsetHeight - h - door - tail * h));
+    const follow = 1 - Math.exp(-dt * 10);
+    state.p = snap || calm.matches ? goal : mix(state.p, goal, follow);
+    state.e = calm.matches ? enter : mix(state.e, enter, follow);
+    if (number > 0) openDoor(box, seed(), enter, w, h);
+    draw(state.p, w, h, state.e);
   });
   // Tabbing into something that is still hidden scrolls to where it is shown
   box.addEventListener("focusin", (e) => {
-    if (p < 0.6 && e.target.matches("a, button")) scrollTo({ top: el.offsetTop + (el.offsetHeight - box.clientHeight) * 0.95, behavior: "instant" });
+    if (e.target.matches("h2") || (state.e > 0.9 && (state.p > 0.6 || name !== "A"))) return;
+    const h = box.clientHeight;
+    const top = section.offsetTop + (number > 0 ? h * DOOR : 0) + 2;
+    const to = name === "A" ? top + (el.offsetHeight - h * (1 + DOOR)) * 0.95 : top;
+    requestAnimationFrame(() => scrollTo({ top: to, behavior: "instant" })); // after the browser's own scroll
   });
+}
+function openDoor(box, seed, enter, w, h) {
+  box.style.pointerEvents = enter < 0.7 ? "none" : "";
+  if (calm.matches) { box.style.clipPath = "none"; box.style.opacity = enter; return; }
+  box.style.opacity = "";
+  if (enter >= 1) { box.style.clipPath = "none"; return; }
+  const from = seed.getBoundingClientRect();
+  const x = clamp(from.left + from.width / 2, 0, w);
+  const y = clamp(from.top + from.height / 2, 0, h);
+  const reach = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+  const radius = enter <= 0 ? 0 : mix(from.width / 2, reach, enter ** 1.7);
+  box.style.clipPath = `circle(${radius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
 }
 const glyph = (name) => all(`[data-stage="${name}"] .glyph path`)[0];
 const show = (el, amount, shift = 0) => {
@@ -151,37 +215,42 @@ const show = (el, amount, shift = 0) => {
   el.style.transform = shift ? `translateY(${(1 - amount) * shift}px)` : "";
 };
 const place = (path, d, x = PAD, y = PAD) => { path.setAttribute("transform", `translate(${x} ${y})`); path.setAttribute("d", d); };
+const ceiling = () => (isPhone() ? PAD : 78); // letters stay below the navigation on big screens
 
-{ // L thins into a frame
+{ // L thins into a frame while it arrives, and the text is already in its corner
   const path = glyph("L");
   const text = document.querySelector(".in-l");
-  stage("L", (p, w, h) => {
+  stage("L", (p, w, h, e) => {
     const W = w - PAD * 2;
     const H = h - PAD * 2;
     const thin = Math.max(30, w * 0.05);
-    const e = span(p, 0, 0.5);
-    place(path, letter("L", W, H, 0.5, mix(thick(W, H), thin, e), mix(thick(W, H), thin, e)));
-    show(text, span(p, 0.06, 0.4), 60);
+    const m = span(e, 0.35, 1);
+    const s = mix(thick(W, H), thin, m);
+    place(path, letter("L", W, H, 0.5, s, s));
+    show(text, span(e, 0.55, 0.95), 60);
   });
 }
-{ // U becomes a track
+{ // U becomes a track, and the space inside it a bowl for the scenes
   const [path, trail] = all('[data-stage="U"] .glyph path');
-  const ball = document.querySelector(".ball");
+  const track = document.querySelector('[data-stage="U"]');
+  const ball = $("ball");
+  const bowl = $("bowl");
   const stops = document.querySelector(".stops");
   const items = all("#miles li");
-  const title = document.querySelector(".in-u .small-title");
   const dots = items.map(() => stops.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "circle")));
+  const stopAt = (i) => mix(0.02, 0.98, (i + 0.5) / items.length);
   let size = "";
   let length = 0;
-  stage("U", (p, w, h) => {
+  let now = -1;
+  stage("U", (p, w, h, e) => {
+    const m = span(e, 0.3, 1);
+    const top = mix(PAD, ceiling(), m);
     const W = w - PAD * 2;
-    const top = mix(PAD, 78, span(p, 0, 0.1)); // the arms end below the menu, so the ball never hides
     const H = h - PAD - top;
     const thin = Math.max(34, w * 0.07);
-    const e = span(p, 0, 0.1);
-    const s = mix(thick(W, H), thin, e);
+    const s = mix(thick(W, H), thin, m);
     const r = Math.min(H * 0.45, W * 0.5);
-    const k = mix(0.5, clamp((H * 0.6 - r) / (H * 0.6 - thin * 1.15)), e);
+    const k = mix(0.5, clamp((H * 0.6 - r) / (H * 0.6 - thin * 1.15)), m);
     place(path, letter("U", W, H, k, s, s), PAD, top);
     if (size !== `${w}x${H}`) { // the centre line changes only with the size of the letter
       size = `${w}x${H}`;
@@ -189,120 +258,179 @@ const place = (path, d, x = PAD, y = PAD) => { path.setAttribute("transform", `t
       place(trail, `M${c} 0V${H - r}A${W / 2 - c} ${r - c} 0 0 0 ${W - c} ${H - r}V0`, PAD, top);
       length = trail.getTotalLength();
       trail.style.strokeWidth = thin * 0.4;
-      ball.setAttribute("r", thin * 0.44);
       dots.forEach((dot, i) => {
         const at = trail.getPointAtLength(length * stopAt(i));
         dot.setAttribute("cx", at.x + PAD);
         dot.setAttribute("cy", at.y + top);
-        dot.setAttribute("r", thin * 0.2);
+        dot.setAttribute("r", Math.max(thin * 0.2, 9));
       });
+      const side = PAD + thin - 1;
+      bowl.style.cssText = `inset:0 ${side}px ${side}px;border-radius:0 0 50% 50% / 0 0 ${r - thin}px ${r - thin}px`;
     }
-    const q = clamp((p - 0.1) / 0.87);
-    const along = mix(0.02, 0.98, q);
+    const along = mix(0.02, 0.98, p);
     trail.style.strokeDasharray = `${length * along} ${length * 2}`;
     const at = trail.getPointAtLength(length * along);
-    ball.setAttribute("transform", `translate(${at.x + PAD} ${at.y + top})`);
-    for (const el of [trail, ball, stops, title]) el.style.opacity = e;
-    const now = p < 0.07 ? -1 : Math.min(Math.floor(q * items.length), items.length - 1);
+    ball.style.transform = `translate(${at.x + PAD}px, ${at.y + top}px) translate(-50%, -50%)`;
+    for (const el of [trail, ball, stops, bowl]) el.style.opacity = m;
+    const next = e < 0.6 ? -1 : Math.min(Math.floor(p * items.length), items.length - 1);
+    if (next === now) return;
+    now = next;
     items.forEach((li, i) => {
       li.classList.toggle("now", i === now);
       li.classList.toggle("past", i < now);
+      li.setAttribute("aria-current", i === now ? "step" : "false");
     });
-  });
-  const track = document.querySelector('[data-stage="U"]');
-  function rollTo(q, behavior) { // q: 0..1 along the letter
-    const p = 0.1 + 0.87 * clamp((q - 0.02) / 0.96);
-    scrollTo({ top: track.offsetTop + (track.offsetHeight - track.firstElementChild.clientHeight) * p, behavior });
+    describe();
+  }, { tail: DOOR });
+
+  function describe() {
+    const li = items[Math.max(now, 0)];
+    ball.setAttribute("aria-label", t("Udha deri tash", "Until now"));
+    ball.setAttribute("aria-valuenow", Math.max(now, 0) + 1);
+    ball.setAttribute("aria-valuetext", `${li.querySelector("time").textContent}, ${li.querySelector("h3").textContent}`);
   }
-  ball.addEventListener("pointerdown", (e) => { ball.setPointerCapture(e.pointerId); e.preventDefault(); });
+  onLanguage.push(describe);
+  function rollTo(q, behavior = calm.matches ? "instant" : "smooth") { // q: 0..1 along the letter
+    const h = screenHeight();
+    scrollTo({ top: track.offsetTop + h * DOOR + (track.offsetHeight - h * (1 + DOOR * 2)) * clamp((q - 0.02) / 0.96), behavior });
+  }
+  let where = 0;
+  ball.addEventListener("pointerdown", (e) => { ball.setPointerCapture(e.pointerId); where = -1; });
   ball.addEventListener("pointermove", (e) => {
     if (!ball.hasPointerCapture(e.pointerId)) return;
     const box = trail.ownerSVGElement.getBoundingClientRect();
-    let best = 0, distance = Infinity;
+    let distance = Infinity;
     for (let i = 0; i <= 120; i++) {
       const at = trail.getPointAtLength((length * i) / 120);
-      const d = Math.hypot(at.x + PAD - (e.clientX - box.left), at.y + 78 - (e.clientY - box.top));
-      if (d < distance) { distance = d; best = i / 120; }
+      const d = Math.hypot(at.x + PAD - (e.clientX - box.left), at.y + ceiling() - (e.clientY - box.top));
+      if (d < distance) { distance = d; where = i / 120; }
     }
-    rollTo(best, "instant");
+    snap = true; // the ball stays under the finger
+    rollTo(where, "instant");
   });
-  dots.forEach((dot, i) => dot.addEventListener("click", () => rollTo(stopAt(i), calm.matches ? "instant" : "smooth")));
-  function stopAt(i) { return mix(0.02, 0.98, (i + 0.5) / items.length); }
+  for (const type of ["pointerup", "pointercancel"]) ball.addEventListener(type, () => { // settle on the nearest stop
+    if (where < 0) return;
+    rollTo(stopAt(clamp(Math.floor(((where - 0.02) / 0.96) * items.length), 0, items.length - 1)));
+    where = -1;
+  });
+  ball.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -9, End: 9 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    rollTo(stopAt(clamp(Math.max(now, 0) + step, 0, items.length - 1)), "instant");
+  });
+  dots.forEach((dot, i) => dot.addEventListener("click", () => rollTo(stopAt(i))));
 }
-{ // fly through the A
+{ // fly through the A. The projects wait behind it, and each picture is a link
   const path = glyph("A");
   const title = document.querySelector(".behind h2");
-  const shots = all(".behind img");
-  const spots = [[-0.34, -0.29], [0.33, -0.31], [-0.35, 0.31], [0.35, 0.29], [0, 0.4]]; // from the centre
+  const tiles = all("#tiles a");
+  // [column from the centre, row]. The title gets the free space between the first row and the rest
+  const wide = [[-0.3, 0], [0.3, 0], [-0.34, 1], [0.34, 1], [0, 1]];
+  const tall = [[-0.24, 0], [0.24, 0], [-0.24, 1], [0.24, 1], [0, 2]];
   let mx = 0, my = 0, sx = 0, sy = 0;
   title.closest(".stage").addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
-  stage("A", (p, w, h) => {
+  stage("A", (p, w, h, e) => {
     const W = w - PAD * 2;
     const H = h - PAD * 2;
     const s = thick(W, H);
     const [cx, cy] = holeOfA(W, H, 0.5, s, s);
-    const zoom = calm.matches ? 1 : Math.exp(Math.log(60) * ease(p / 0.8));
-    const x = mix(cx + PAD, w / 2, ease(p / 0.5));
-    const y = mix(cy + PAD, h / 2, ease(p / 0.5));
+    const go = clamp(span(e, 0.4, 1) * 0.18 + p);
+    const zoom = calm.matches ? 1 : Math.exp(Math.log(60) * ease(go / 0.8));
+    const x = mix(cx + PAD, w / 2, ease(go / 0.5));
+    const y = mix(cy + PAD, h / 2, ease(go / 0.5));
     path.setAttribute("d", letter("A", W, H, 0.5));
     path.setAttribute("transform", `translate(${x} ${y}) scale(${zoom}) translate(${-cx} ${-cy})`);
-    path.style.opacity = calm.matches ? 1 - span(p, 0.2, 0.5) : 1;
-    title.style.opacity = span(p, 0.12, 0.45);
-    title.style.transform = `scale(${mix(0.35, 1, span(p, 0.1, 0.8))})`;
+    path.style.opacity = calm.matches ? 1 - span(p, 0.1, 0.4) : 1;
+    path.style.visibility = zoom > 59 ? "hidden" : ""; // it is off the screen by now
+    title.style.opacity = span(go, 0.05, 0.4);
     sx += (mx - sx) * 0.08;
     sy += (my - sy) * 0.08;
-    const out = span(p, 0.1, 0.95);
-    shots.forEach((img, i) => {
-      const depth = calm.matches ? 0 : 30 + i * 14;
-      const [dx, dy] = spots[i];
-      img.style.transform = `translate(${dx * w * mix(0.25, 1, out) - sx * depth}px, ${dy * h * mix(0.25, 1, out) - sy * depth}px) scale(${mix(0.15, 1, out)}) rotate(${mix(dx * 40, dx * 8, out)}deg)`;
+    const out = span(go, 0.05, 0.85);
+    const spots = isPhone() ? tall : wide;
+    const last = isPhone() ? 2 : 1;
+    const high = tiles[0].offsetHeight;
+    const free = [ceiling() + high, h - 10 - last * (high + 10)]; // between the first row and the others
+    title.style.transform = `translateY(${(free[0] + free[1]) / 2 - h / 2}px) scale(${mix(0.35, 1, span(go, 0.05, 0.75))})`;
+    tiles.forEach((tile, i) => {
+      const depth = calm.matches || !mouse.matches ? 0 : 14 + i * 6;
+      const [dx, row] = spots[i];
+      const ty = (row ? h - 10 - (last - row) * (high + 10) - high / 2 : ceiling() + high / 2) - h / 2;
+      const small = mix(0.2, 1, out);
+      tile.style.transform = `translate(${(dx * w * small - sx * depth).toFixed(1)}px, ${(ty * small - sy * depth).toFixed(1)}px) scale(${small})`;
     });
   });
 }
-// N squeezes to one side (or to the top on phones) and makes room for text
-function squeeze(name, type) {
-  const path = glyph(name);
-  const text = document.querySelector(`[data-stage="${name}"] .aside`);
-  let joint = 0.5;
-  let goal = 0.5;
+{ // N squeezes to one side (or to the top on phones) and makes room for text
+  const path = glyph("N");
+  const text = document.querySelector('[data-stage="N"] .aside');
+  let joint = 0.5, goal = 0.5;
   text.parentElement.addEventListener("pointermove", (e) => { goal = e.clientY / innerHeight; });
-  stage(name, (p, w, h) => {
-    const phone = w <= 800;
-    const e = span(p, 0.05, 0.65);
+  stage("N", (p, w, h, e) => {
+    const m = span(e, 0.4, 1);
     joint += (goal - joint) * (calm.matches ? 0 : 0.1);
-    const top = phone ? mix(PAD, 76, e) : PAD;
-    const W = phone ? w - PAD * 2 : mix(w - PAD * 2, w * 0.42 - PAD, e);
-    const H = phone ? mix(h - PAD * 2, h * 0.49 - 76, e) : h - PAD * 2;
-    place(path, letter(type, W, H, mix(0.5, joint, e)), PAD, top);
-    show(text, span(p, 0.4, 0.75), 60);
+    const W = isPhone() ? w - PAD * 2 : mix(w - PAD * 2, w * 0.42 - PAD, m);
+    const top = mix(PAD, ceiling(), m);
+    const H = isPhone() ? mix(h - PAD * 2, h * 0.49 - PAD, m) : h - PAD - top;
+    place(path, letter("N", W, H, mix(0.5, joint, m)), PAD, top);
+    show(text, span(e, 0.6, 0.97), 60);
   });
 }
-squeeze("N", "N");
-{ // the last A flattens into a roof, and the question stands under it
+{ // the last A flattens into a roof, and the ball falls as the dot of the question
   const path = glyph("A2");
   const text = document.querySelector(".under");
   let joint = 0.5, goal = 0.5;
   text.parentElement.addEventListener("pointermove", (e) => { goal = e.clientX / innerWidth; });
-  stage("A2", (p, w, h) => {
-    const e = span(p, 0.05, 0.65);
+  stage("A2", (p, w, h, e) => {
+    const m = span(e, 0.35, 1);
     joint += (goal - joint) * (calm.matches ? 0 : 0.1);
-    const top = mix(PAD, 78, e);
-    place(path, letter("A", w - PAD * 2, mix(h - PAD * 2, h * 0.4 - 78, e), mix(0.5, joint, e)), PAD, top);
-    show(text, span(p, 0.4, 0.75), 60);
+    const top = mix(PAD, ceiling(), m);
+    const bottom = mix(h - PAD, text.offsetTop - 6, m);
+    place(path, letter("A", w - PAD * 2, bottom - top, mix(0.5, joint, m)), PAD, top);
+    show(text, span(e, 0.55, 0.95), 60);
+    if (e > 0.93) text.classList.add("asked");
+    else if (e < 0.4) text.classList.remove("asked");
   });
 }
 { // the end: the name grows back out of the floor
+  const end = $("fundi");
   let progress = 0;
-  stage("END", (p) => { progress = p; });
-  makeWord($("wordEnd"), { rise: (i) => (calm.matches ? 1 : span(progress, 0.05 + i * 0.11, 0.5 + i * 0.11)) });
+  animate(end, () => {
+    const box = end.getBoundingClientRect();
+    progress = clamp((innerHeight - box.top) / box.height);
+  });
+  makeWord($("wordEnd"), { rise: (i) => (calm.matches ? 1 : span(progress, 0.12 + i * 0.1, 0.55 + i * 0.1)) });
 }
 
+/* ---------- Pinned blocks: they stop when their last line is on the screen, and the next one covers them ---------- */
+const pinned = all(".pinned");
+const natural = (el) => { // where the block would be without the pin
+  let top = el.parentElement.getBoundingClientRect().top + scrollY;
+  for (let before = el.previousElementSibling; before; before = before.previousElementSibling) top += before.offsetHeight;
+  return top;
+};
+const pin = () => {
+  const h = screenHeight();
+  pinned.forEach((el) => el.style.setProperty("--pin", `${Math.min(0, h - el.offsetHeight)}px`));
+};
+const sizes = new ResizeObserver(pin);
+pinned.forEach((el) => {
+  sizes.observe(el);
+  el.addEventListener("focusin", (e) => { // with the keyboard, never focus something that is covered
+    if (!e.target.matches(":focus-visible")) return;
+    const lastMoment = natural(el) + Math.max(0, el.offsetHeight - screenHeight());
+    if (scrollY > lastMoment + 4) scrollTo({ top: lastMoment, behavior: "instant" });
+  });
+});
+addEventListener("resize", pin);
+pin();
+
 /* ---------- Travelling: a letter stretches over the whole screen, and you are inside it ---------- */
-const chapters = all(".chapter");
 let travelling = false;
 function arrive(section) {
   snap = true;
-  scrollTo({ top: section.offsetTop, behavior: "instant" });
+  stages.get(section).e = 0.3; // the letter arrives whole, then makes room for the content
+  scrollTo({ top: section.offsetTop + (section === chapters[0] ? 0 : screenHeight() * DOOR) + 1, behavior: "instant" });
   section.querySelector("h2").focus({ preventScroll: true });
 }
 function travel(link, event) {
@@ -326,7 +454,7 @@ function travel(link, event) {
     const raw = clamp((now - start) / 620);
     const e = 1 - (1 - raw) ** 4;
     const w = mix(box.width, root.clientWidth, e);
-    const h = mix(box.height, innerHeight, e);
+    const h = mix(box.height, screenHeight(), e);
     fly.style.cssText = `width:${w}px;height:${h}px;transform:translate(${mix(box.left, 0, e)}px,${mix(box.top, 0, e)}px)`;
     const pad = Math.min(PAD, w * 0.08);
     place(path, letter(type, w - pad * 2, h - PAD * 2 - mix(label, 0, e)), pad);
@@ -336,34 +464,37 @@ function travel(link, event) {
     requestAnimationFrame(() => requestAnimationFrame(() => { fly.remove(); travelling = false; }));
   });
 }
-all(".word a, .mini a, .menu a").forEach((link) => link.addEventListener("click", (e) => {
+all(".word a, .mini a, .menu a, .next").forEach((link) => link.addEventListener("click", (e) => {
   if (!e.ctrlKey && !e.metaKey && !e.shiftKey) travel(link, e);
+}));
+
+// The pictures behind the A lead to the projects
+all("[data-project]").forEach((link) => link.addEventListener("click", (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const project = $(link.hash.slice(1));
+  history.pushState(null, "", link.hash);
+  scrollTo({ top: natural(project), behavior: calm.matches ? "instant" : "smooth" });
+  project.querySelector("h3").focus({ preventScroll: true });
 }));
 
 /* ---------- Where am I? The bar inside each letter shows how much of its chapter is read ---------- */
 const mini = all("#mini a");
-const menuOpen = $("menuOpen");
 function whereAmI() {
-  const middle = innerHeight / 2;
-  let here = null;
-  chapters.forEach((c, i) => {
-    const box = c.getBoundingClientRect();
-    const done = clamp((middle - box.top) / box.height).toFixed(3);
-    const inside = box.top <= middle && box.bottom > middle;
-    mini[i].style.setProperty("--done", done);
-    mini[i].toggleAttribute("aria-current", inside);
-    if (inside) { here = mini[i]; menuOpen.style.setProperty("--done", done); }
+  const h = screenHeight();
+  // A chapter counts as open when its door is half open
+  const starts = chapters.map((c, i) => c.getBoundingClientRect().top + (i ? h * DOOR * 0.5 : -h * 0.5));
+  const end = $("fundi").getBoundingClientRect().bottom - innerHeight;
+  mini.forEach((link, i) => {
+    const next = i < 4 ? starts[i + 1] : end;
+    link.style.setProperty("--done", clamp(-starts[i] / Math.max(next - starts[i], 1)).toFixed(3));
+    link.toggleAttribute("aria-current", starts[i] <= 0 && (i === 4 || next > 0));
   });
-  menuOpen.className = `menu-open ${here ? here.className : ""}`;
-  menuOpen.querySelector("b").textContent = here ? here.querySelector("b").textContent : "≡";
-  menuOpen.querySelector("span").textContent = here ? here.querySelector("span").textContent : t("Menuja", "Menu");
-  const onHero = $("fillimi").getBoundingClientRect().bottom > 80;
-  $("mini").classList.toggle("away", onHero);
-  menuOpen.classList.toggle("away", onHero);
+  $("mini").classList.toggle("away", $("fillimi").getBoundingClientRect().bottom > 80
+    || (!isPhone() && end < $("fundi").offsetHeight - 60)); // the big letters at the end are the menu there
 }
-menuOpen.addEventListener("click", () => $("menu").showModal());
+$("menuOpen").addEventListener("click", () => $("menu").showModal());
 $("menuClose").addEventListener("click", () => $("menu").close());
-onLanguage.push(whereAmI);
 addEventListener("scroll", () => {
   whereAmI();
   if (snap) requestAnimationFrame(() => requestAnimationFrame(() => { snap = false; }));
@@ -376,10 +507,12 @@ whereAmI();
 const headlines = all("[data-split]");
 function splitText() {
   headlines.forEach((el) => {
-    const text = el.getAttribute("aria-label") && !el.dataset.sq ? el.getAttribute("aria-label") : el.textContent;
+    el.dataset.text = el.dataset.sq ? el.dataset[lang] : el.dataset.text || el.textContent;
     let n = 0;
-    el.setAttribute("aria-label", text);
-    el.replaceChildren(...text.split(" ").flatMap((word, w) => {
+    const whole = document.createElement("span"); // screen readers get the text in one piece
+    whole.className = "sr";
+    whole.textContent = el.dataset.text;
+    el.replaceChildren(whole, ...el.dataset.text.split(" ").flatMap((word, w) => {
       const span = document.createElement("span");
       span.className = "split";
       span.ariaHidden = "true";
@@ -397,45 +530,58 @@ onLanguage.push(splitText);
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
 }), { threshold: 0.35 });
-headlines.forEach((el) => seen.observe(el));
+// Wait for the real font (at most a moment), so headlines never jump from one font to another
+Promise.race([document.fonts.load('800 1em "Anybody"'), new Promise((done) => { setTimeout(done, 1500); })])
+  .finally(() => headlines.forEach((el) => seen.observe(el)));
 
-/* ---------- Buttons lean towards the mouse ---------- */
+/* ---------- Buttons lean towards the mouse, and their colour grows from where it came in ---------- */
 if (mouse.matches) all(".button").forEach((button) => {
-  button.addEventListener("pointermove", (e) => {
-    if (calm.matches) return;
+  const from = (e) => {
     const box = button.getBoundingClientRect();
-    button.style.translate = `${(e.clientX - box.left - box.width / 2) * 0.18}px ${(e.clientY - box.top - box.height / 2) * 0.3}px`;
+    return [e.clientX - box.left, e.clientY - box.top, box];
+  };
+  button.addEventListener("pointerenter", (e) => {
+    const [x, y] = from(e);
+    button.style.setProperty("--x", `${x}px`);
+    button.style.setProperty("--y", `${y}px`);
+  });
+  button.addEventListener("pointermove", (e) => {
+    if (calm.matches || button.disabled) return;
+    const [x, y, box] = from(e);
+    button.style.translate = `${((x - box.width / 2) * 0.14).toFixed(1)}px ${((y - box.height / 2) * 0.25).toFixed(1)}px`;
   });
   button.addEventListener("pointerleave", () => { button.style.translate = ""; });
 });
 
-/* ---------- The label that follows the mouse ---------- */
+/* ---------- The small ball that follows the mouse and opens into a label ---------- */
 if (mouse.matches) {
   const label = $("cursor");
-  let x = 0, y = 0, tx = 0, ty = 0, on = false;
-  let mx = -1, my = -1, frame = 0;
+  const text = label.querySelector("span");
+  let x = 0, y = 0, mx = -1, my = -1, frame = 0;
   // Things move under a still mouse too (scroll, stretching letters), so look again regularly
   function look() {
-    const target = mx < 0 ? null : document.elementFromPoint(mx, my)?.closest("[data-cursor]");
-    if (target) label.textContent = t(target.dataset.cursor, target.dataset.cursorEn);
-    if (target && !on) { x = tx; y = ty; }
-    on = Boolean(target);
-    label.classList.toggle("on", on);
+    const under = mx < 0 ? null : document.elementFromPoint(mx, my);
+    const target = under?.closest("[data-cursor]");
+    if (target) text.textContent = t(target.dataset.cursor, target.dataset.cursorEn);
+    label.classList.toggle("on", Boolean(target));
+    label.classList.toggle("here", Boolean(under) && !under.closest("input, textarea, iframe, .screen, .panel, .report"));
   }
   addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (mx < 0) { x = e.clientX; y = e.clientY; }
     mx = e.clientX;
     my = e.clientY;
-    tx = Math.min(e.clientX + 18, innerWidth - label.offsetWidth - 8);
-    ty = Math.min(e.clientY + 20, innerHeight - label.offsetHeight - 8);
   });
   root.addEventListener("pointerleave", () => { mx = -1; look(); });
+  addEventListener("pointerover", (e) => { if (e.target.tagName === "IFRAME") { mx = -1; look(); } });
   animate(root, (dt) => {
     if (frame++ % 6 === 0) look();
-    if (!on) return;
-    const f = calm.matches ? 1 : 1 - Math.exp(-dt * 16);
-    x += (tx - x) * f;
-    y += (ty - y) * f;
-    label.style.transform = `translate(${x}px, ${y}px)`;
+    if (mx < 0) return;
+    const f = calm.matches ? 1 : 1 - Math.exp(-dt * 18);
+    x = mix(x, mx, f);
+    y = mix(y, my, f);
+    const left = Math.min(x + 14, innerWidth - (label.classList.contains("on") ? label.offsetWidth : 20) - 8);
+    label.style.transform = `translate(${left.toFixed(1)}px, ${Math.min(y + 14, innerHeight - 44).toFixed(1)}px)`;
   });
 }
 
@@ -463,7 +609,7 @@ if (mouse.matches) {
   });
 }
 
-/* ---------- What am I made of? An L of 22 pieces that change shape with each topic ---------- */
+/* ---------- What am I made of? An L of 21 pieces and a ball that change shape with each topic ---------- */
 {
   const pieces = [];
   for (let row = 0; row < 7; row++) for (let col = 0; col < 6; col++) {
@@ -472,6 +618,9 @@ if (mouse.matches) {
     i.style.cssText = `grid-area: ${row + 1} / ${col + 1}; --i: ${row + col}`;
     pieces.push($("pixels").appendChild(i));
   }
+  const seed = pieces.pop(); // the last piece is a ball in the colour of the next chapter: its door
+  seed.className = "seed";
+  seed.dataset.seed = "";
   const pick = (colors) => (n) => `var(--${colors[n % colors.length]})`;
   const bits = "01001100"; // the letter L in binary
   const topics = {
