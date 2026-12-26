@@ -3,20 +3,46 @@ const random = (n) => Math.floor(Math.random() * n);
 
 /* ---------- 1. A name in DNA: text -> bytes -> bits -> bases ---------- */
 const BASES = "ACGT"; // 00, 01, 10, 11
-const encode = (text) => [...text].map((char) => {
-  const bytes = [...new TextEncoder().encode(char)];
-  const bits = bytes.map((b) => b.toString(2).padStart(8, "0")).join("");
-  return { char, bits, bases: bits.match(/../g).map((two) => BASES[parseInt(two, 2)]).join("") };
-});
-let letters = [];
+const PARTNER = { A: "T", T: "A", G: "C", C: "G" };
+const COLORS = { A: "#f4562f", C: "#a9d5f7", G: "#0e5a43", T: "#ffb3d9" };
+const INK_LINE = "#12241f";
+const toBits = (bases) => bases.map((b) => BASES.indexOf(b).toString(2).padStart(2, "0")).join("");
+function encode(char) {
+  const bits = [...new TextEncoder().encode(char)].map((b) => b.toString(2).padStart(8, "0")).join("");
+  return bits.match(/../g).map((two) => BASES[parseInt(two, 2)]);
+}
+function decode(bases) {
+  const bytes = toBits(bases).match(/.{8}/g).map((byte) => parseInt(byte, 2));
+  const text = new TextDecoder().decode(new Uint8Array(bytes));
+  return /[\p{C}\uFFFD]/u.test(text) ? null : text; // null: the letter is broken
+}
+let letters = []; // { char, healthy: [bases], bases: [bases] }
 let chosen = 0;
 const myName = () => $("name").value.trim();
+const nowReads = () => letters.map((l) => decode(l.bases) ?? "?").join("");
+const mutated = (l) => l.bases.join() !== l.healthy.join();
 
 function showDecode() {
-  all(".pair").forEach((pair, i) => pair.classList.toggle("on", i === chosen));
   const l = letters[chosen];
-  $("decode").textContent = l ? `${l.char} = ${l.bits.match(/.{8}/g).join(" ")} = ${l.bases}` : t("Shkruaj diçka sipër.", "Type something above.");
+  all(".pair").forEach((pair, i) => {
+    pair.classList.toggle("on", i === chosen);
+    [...pair.children].forEach((button, n) => {
+      const base = letters[i].bases[n];
+      button.className = `b-${base}${base === letters[i].healthy[n] ? "" : " mutant"}`;
+      button.textContent = base;
+      button.setAttribute("aria-label", t(`${letters[i].char}, baza ${n + 1}: ${base}. Ndërroje`, `${letters[i].char}, base ${n + 1}: ${base}. Change it`));
+    });
+  });
+  const code = l && `${toBits(l.bases).match(/.{8}/g).join(" ")} = ${l.bases.join("")}`;
+  if (!l) $("decode").textContent = t("Shkruaj diçka sipër.", "Type something above.");
+  else if (!mutated(l)) $("decode").textContent = `${l.char} = ${code}`;
+  else {
+    const now = decode(l.bases);
+    $("decode").textContent = (now === null ? t(`${l.char} u prish.`, `${l.char} is broken.`) : t(`${l.char} u bë "${now}".`, `${l.char} became “${now}”.`))
+      + t(` Tash lexohet: ${nowReads()}`, ` Now it reads: ${nowReads()}`);
+  }
   $("poster").disabled = !letters.length;
+  $("repair").disabled = !letters.some(mutated);
 }
 function showThanks() {
   const name = myName();
@@ -25,34 +51,101 @@ function showThanks() {
 }
 function showStrand() {
   const before = letters.length;
-  letters = encode(myName());
+  letters = [...myName()].map((char) => ({ char, healthy: encode(char), bases: encode(char) }));
   chosen = clamp(letters.length - 1, 0, 99);
   $("strand").replaceChildren(...letters.map((l, i) => {
-    const pair = document.createElement("button");
-    pair.type = "button";
+    const pair = document.createElement("div");
     pair.className = `pair${i >= before ? " new" : ""}`;
-    pair.setAttribute("aria-label", `${l.char}: ${l.bases}`);
-    [...l.bases].forEach((base, n) => {
-      const bar = document.createElement("i");
-      bar.className = `b-${base}`;
-      bar.textContent = base;
-      bar.style.animationDelay = `${n * 45}ms`;
-      pair.append(bar);
+    l.bases.forEach((_, n) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.style.animationDelay = `${n * 45}ms`;
+      let ready = false; // on a phone the first tap opens the letter, the next one changes the base
+      button.addEventListener("pointerdown", () => { ready = chosen === i; });
+      button.addEventListener("click", (e) => {
+        if (e.detail === 0 || ready) {
+          l.bases[n] = BASES[(BASES.indexOf(l.bases[n]) + 1) % 4];
+          kick = { i: letters.slice(0, i).reduce((sum, x) => sum + x.bases.length, 0) + n, power: 1 };
+        }
+        chosen = i;
+        showDecode();
+      });
+      button.addEventListener("focus", () => { if (button.matches(":focus-visible")) { chosen = i; showDecode(); } });
+      pair.append(button);
     });
-    for (const type of ["pointerenter", "focus", "click"]) pair.addEventListener(type, () => { chosen = i; showDecode(); });
+    pair.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { chosen = i; showDecode(); } });
     return pair;
   }));
   showDecode();
   showThanks();
 }
 $("name").addEventListener("input", showStrand);
+$("repair").addEventListener("click", () => { letters.forEach((l) => { l.bases = [...l.healthy]; }); showDecode(); });
+
+/* The double helix: every base above gets its partner (A-T, G-C). Drag to spin it */
+let kick = null; // the base that was just changed, for a short bounce
+{
+  const canvas = $("helix");
+  const ctx = canvas.getContext("2d");
+  let turn = 0, spin = 0.5, drag = null;
+  canvas.addEventListener("pointerdown", (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (drag === null) return;
+    spin = (e.clientX - drag) * 0.6;
+    turn += (e.clientX - drag) * 0.012;
+    drag = e.clientX;
+  });
+  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { drag = null; });
+  const line = (x1, y1, x2, y2, color, width) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  animate(canvas, (dt) => {
+    const scale = Math.min(devicePixelRatio, 2);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * scale)) { canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!calm.matches && drag === null) { spin += (0.5 - spin) * dt * 1.5; turn += spin * dt; }
+    if (kick) { kick.power -= dt * 1.6; if (kick.power <= 0) kick = null; }
+    const rungs = letters.flatMap((l, i) => l.bases.map((base, n) => ({ base, on: i === chosen, mutant: base !== l.healthy[n] })));
+    const step = (w + 40) / Math.max(rungs.length, 1);
+    const radius = h * 0.4;
+    const twist = Math.min(0.42, step / 95);
+    const at = (x) => ((x + 20) / step) * twist + turn;
+    ctx.lineCap = "round";
+    for (const front of [false, true]) { // back half first, then the front half
+      for (const side of [0, Math.PI]) {
+        for (let x = -20; x < w + 20; x += 9) {
+          const a = at(x) + side;
+          if (Math.cos(a) > 0 !== front) continue;
+          line(x, h / 2 + Math.sin(a) * radius, x + 9, h / 2 + Math.sin(at(x + 9) + side) * radius, INK_LINE, front ? 13 : 6);
+        }
+      }
+      if (!front) rungs.forEach((r, i) => {
+        const x = -20 + (i + 0.5) * step;
+        const y = Math.sin(at(x)) * radius;
+        const jump = kick && kick.i === i ? Math.sin(kick.power * 14) * kick.power * 16 : 0;
+        const width = clamp(step * 0.34, 4, 20) * (r.on ? 1.5 : 1);
+        ctx.lineCap = "butt";
+        line(x + jump, h / 2 + y, x, h / 2, COLORS[r.base], width);
+        line(x, h / 2, x - jump, h / 2 - y, COLORS[PARTNER[r.base]], width);
+        ctx.lineCap = "round";
+      });
+    }
+  });
+}
 
 $("poster").addEventListener("click", () => {
-  const colors = { A: "#f4562f", C: "#a9d5f7", G: "#0e5a43", T: "#ffb3d9" };
-  const bases = letters.map((l) => l.bases).join("");
+  const bases = letters.flatMap((l) => l.bases);
   const w = 1200 / bases.length;
-  const safe = myName().replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-  const bars = [...bases].map((b, i) => `<rect x="${(i * w).toFixed(2)}" width="${(w + 0.5).toFixed(2)}" height="1200" fill="${colors[b]}"/>`).join("");
+  const safe = nowReads().replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const bars = bases.map((b, i) => `<rect x="${(i * w).toFixed(2)}" width="${(w + 0.5).toFixed(2)}" height="1200" fill="${COLORS[b]}"/>`).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500"><rect width="1200" height="1500" fill="#ffd640"/>${bars}<text x="50" y="1390" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="120" fill="#12241f">${safe}</text></svg>`;
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));

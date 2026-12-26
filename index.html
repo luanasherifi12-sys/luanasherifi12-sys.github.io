@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Luana Sherifi</title>
   <meta name="description" content="Luana Sherifi, nxënëse nga Kosova që ndërton për web. Një portofolio në pesë shkronja.">
+  <link rel="canonical" href="https://luanasherifi12-sys.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://luanasherifi12-sys.github.io/">
+  <meta property="og:title" content="Luana Sherifi">
+  <meta property="og:description" content="Nxënëse nga Kosova. Ndërtoj për web. Një portofolio në pesë shkronja.">
+  <meta property="og:image" content="https://luanasherifi12-sys.github.io/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#12241f">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,6 +31,15 @@
     <a class="c4" href="#ne-koke"><b aria-hidden="true">N</b><span data-en="Nerdy side">Në kokën time</span></a>
     <a class="c5" href="#flasim"><b aria-hidden="true">A</b><span data-en="And you?">A flasim?</span></a>
   </nav>
+  <button type="button" class="menu-open away" id="menuOpen" aria-haspopup="dialog"><b aria-hidden="true"></b><span></span></button>
+  <dialog class="menu" id="menu" aria-label="LUANA">
+    <a class="c1" href="#luana"><b aria-hidden="true">L</b><span>Luana</span></a>
+    <a class="c2" href="#udha"><b aria-hidden="true">U</b><span data-en="Until now">Udha</span></a>
+    <a class="c3" href="#aplikacionet"><b aria-hidden="true">A</b><span data-en="Apps">Aplikacionet</span></a>
+    <a class="c4" href="#ne-koke"><b aria-hidden="true">N</b><span data-en="Nerdy side">Në kokën time</span></a>
+    <a class="c5" href="#flasim"><b aria-hidden="true">A</b><span data-en="And you?">A flasim?</span></a>
+    <button type="button" id="menuClose" data-en="Close">Mbylle</button>
+  </dialog>
   <button type="button" class="lang" id="lang" aria-label="Switch to English">EN</button>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
 
@@ -35,14 +53,14 @@
         <a class="col c5" href="#flasim" data-letter="A" data-cursor="Si më gjen" data-cursor-en="How to reach me"><svg aria-hidden="true"><path/></svg><span data-en="And you?">A flasim?</span></a>
       </div>
       <div class="hero-text">
-        <h1>Luana Sherifi</h1>
-        <p data-en="A student from Kosovo who builds for the web. Pick a letter, or scroll through all five.">Nxënëse nga Kosova që ndërton për web. Zgjidhe një shkronjë, ose zbrit nëpër të pesta.</p>
+        <h1 data-split>Luana Sherifi</h1>
+        <p data-en="A student from Kosovo. I build for the web.">Nxënëse nga Kosova. Ndërtoj për web.</p>
       </div>
     </header>
 
     <!-- L: the letter thins into a frame, and the text lives in its corner -->
     <section class="chapter c1" id="luana">
-      <div class="tall" data-stage="L" style="--tall:2.3">
+      <div class="tall" data-stage="L" style="--tall:1.8">
         <div class="stage">
           <svg class="glyph" aria-hidden="true"><path/></svg>
           <div class="inside in-l">
@@ -55,29 +73,36 @@
           </div>
         </div>
       </div>
-      <div class="prose">
-        <p class="big rise" data-en="I'm in ninth grade. I started with Python, and it taught me that a big problem is just several small ones in a row.">Jam në klasën e nëntë. Fillova me Python, dhe aty mësova se një problem i madh është veç disa të vegjël me radhë.</p>
-        <div class="rise">
-          <p data-en="Now I'm learning the web by building: for a tavern, for a gym, for food that shouldn't be thrown away and for a cleaner city. I work with HTML, CSS, JavaScript and Python, and I use AI as a tool while I learn how things work underneath.">Tash e mësoj web‑in duke ndërtuar: për një tavernë, për një gym, për ushqimin që s'duhet të hidhet dhe për një qytet më të pastër. Punoj me HTML, CSS, JavaScript dhe Python, dhe AI‑n e përdor si vegël derisa mësoj si punojnë gjërat përbrenda.</p>
-          <p><a class="button" href="Luana-Sherifi-CV.pdf" download data-en="Download my CV">Shkarko CV‑në</a></p>
+      <div class="made">
+        <div class="pixels" id="pixels" aria-hidden="true"></div>
+        <div>
+          <h3 class="title" data-split data-en="What am I made of?">Prej çkaje jam e bërë?</h3>
+          <div class="topics" id="topics" role="group" aria-label="Luana">
+            <button type="button" aria-pressed="true" data-topic="code" data-en="Code">Kod</button>
+            <button type="button" aria-pressed="false" data-topic="biology" data-en="Biology">Biologji</button>
+            <button type="button" aria-pressed="false" data-topic="makeup">Makeup</button>
+            <button type="button" aria-pressed="false" data-topic="gym">Gym</button>
+          </div>
+          <p class="big" id="topicText" aria-live="polite"></p>
+          <a class="button" href="Luana-Sherifi-CV.pdf" download data-en="Download my CV">Shkarko CV‑në</a>
         </div>
       </div>
     </section>
 
     <!-- U: the letter becomes a track, and scrolling rolls a ball along it -->
     <section class="chapter c2" id="udha">
-      <div class="tall" data-stage="U" style="--tall:6.5">
+      <div class="tall" data-stage="U" style="--tall:4.4">
         <div class="stage">
           <svg class="glyph" aria-hidden="true"><path/><path class="trail"/><g class="stops"></g><circle class="ball"/></svg>
           <div class="inside in-u">
             <h2 tabindex="-1" class="small-title" data-en="Until now">Udha deri tash</h2>
             <ol class="miles" id="miles">
-              <li><time datetime="2023-12" data-en="Dec 2023">Dhjetor 2023</time><h3 data-en="The first line of code">Rreshti i parë</h3><p data-en="I start learning programming at Algorithmics Prishtina.">Filloj të mësoj programim te Algorithmics Prishtina.</p></li>
-              <li><time datetime="2024-10" data-en="Oct 2024">Tetor 2024</time><h3>Python Start</h3><p data-en="My first certificate, after 64 hours: functions, objects and games in PyGame.">Certifikata e parë, pas 64 orëve: funksione, objekte dhe lojëra në PyGame.</p></li>
-              <li><time datetime="2026-05" data-en="May 2026">Maj 2026</time><h3>Python Pro</h3><p data-en="64 more hours: web, data analysis, machine learning basics and 3D games.">Edhe 64 orë: web, analizë të dhënash, bazat e machine learning dhe lojëra 3D.</p></li>
-              <li><time datetime="2026-10-10" data-en="Oct 2026">Tetor 2026</time><h3>KosICT 15</h3><p data-en="I take part in the Future Developer Corner, with Algorithmics.">Marr pjesë në Future Developer Corner, me Algorithmics.</p></li>
-              <li><time datetime="2026-10" data-en="Same month">I njëjti muaj</time><h3 data-en="Projects with real people">Projekte me njerëz të vërtetë</h3><p data-en="Save the Food and Illyrian Gym begin.">Fillojnë Save the Food dhe Illyrian Gym.</p></li>
-              <li><time datetime="2026-12" data-en="Dec 2026">Dhjetor 2026</time><h3>WasteWise</h3><p data-en="I'm building it right now.">Po e ndërtoj pikërisht tash.</p></li>
+              <li><div class="pic pic-code" aria-hidden="true"><code>print("Luana")</code></div><time datetime="2023-12" data-en="Dec 2023">Dhjetor 2023</time><h3 data-en="The first line of code">Rreshti i parë</h3><p data-en="I start learning programming at Algorithmics Prishtina.">Filloj të mësoj programim te Algorithmics Prishtina.</p></li>
+              <li><div class="pic pic-game" aria-hidden="true"><i></i><b></b><b></b></div><time datetime="2024-10" data-en="Oct 2024">Tetor 2024</time><h3>Python Start</h3><p data-en="My first certificate, after 64 hours: functions, objects and games in PyGame.">Certifikata e parë, pas 64 orëve: funksione, objekte dhe lojëra në PyGame.</p></li>
+              <li><div class="pic pic-data" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><time datetime="2026-05" data-en="May 2026">Maj 2026</time><h3>Python Pro</h3><p data-en="64 more hours: web, data analysis, machine learning basics and 3D games.">Edhe 64 orë: web, analizë të dhënash, bazat e machine learning dhe lojëra 3D.</p></li>
+              <li><div class="pic pic-badge" aria-hidden="true"><i>15</i></div><time datetime="2026-10-10" data-en="Oct 2026">Tetor 2026</time><h3>KosICT 15</h3><p data-en="I take part in the Future Developer Corner, with Algorithmics.">Marr pjesë në Future Developer Corner, me Algorithmics.</p></li>
+              <li><div class="pic pic-apps" aria-hidden="true"><i></i><i></i></div><time datetime="2026-10" data-en="Same month">I njëjti muaj</time><h3 data-en="Projects with real people">Projekte me njerëz të vërtetë</h3><p data-en="Save the Food and Illyrian Gym begin.">Fillojnë Save the Food dhe Illyrian Gym.</p></li>
+              <li><div class="pic pic-map" aria-hidden="true"><i></i></div><time datetime="2026-12" data-en="Dec 2026">Dhjetor 2026</time><h3>WasteWise</h3><p data-en="I'm building it right now.">Po e ndërtoj pikërisht tash.</p></li>
             </ol>
           </div>
         </div>
@@ -86,70 +111,105 @@
 
     <!-- A: you fly through the hole in the letter -->
     <section class="chapter c3" id="aplikacionet">
-      <div class="tall" data-stage="A" style="--tall:2.4">
+      <div class="tall" data-stage="A" style="--tall:1.9">
         <div class="stage">
-          <div class="behind"><h2 tabindex="-1" data-en="Apps">Aplikacionet</h2></div>
+          <div class="behind"><img src="img/taverna.webp" width="1280" height="860" alt="" loading="lazy"><img src="img/illyrian.webp" width="1280" height="860" alt="" loading="lazy"><img src="img/savefood.webp" width="1280" height="860" alt="" loading="lazy"><img src="img/wastewise.webp" width="1280" height="860" alt="" loading="lazy"><img src="img/shkolla.webp" width="1280" height="860" alt="" loading="lazy"><h2 tabindex="-1" data-en="Apps">Aplikacionet</h2></div>
           <svg class="glyph" aria-hidden="true"><path/></svg>
         </div>
       </div>
-      <div class="works">
-        <div class="tools">
-          <p id="toolsLabel" data-en="HTML, CSS and JavaScript are in all of them. Pick a tool to see where else I used it.">HTML, CSS dhe JavaScript janë te të gjitha. Zgjidhe një vegël për ta parë ku tjetër e kam përdorur.</p>
-          <div class="tool-row" id="tools" role="group" aria-labelledby="toolsLabel">
-            <button type="button" aria-pressed="false">React</button><button type="button" aria-pressed="false">Next.js</button><button type="button" aria-pressed="false">TypeScript</button><button type="button" aria-pressed="false">Tailwind</button><button type="button" aria-pressed="false">Supabase</button><button type="button" aria-pressed="false">Express</button><button type="button" aria-pressed="false">Leaflet</button>
+      <div class="projects">
+        <article class="project g-green" id="taverna">
+          <h3 class="project-name" data-split>Taverna Menata</h3>
+          <div class="project-body">
+            <div class="show">
+              <div class="shot"><img src="img/taverna.webp" width="1280" height="860" alt="Taverna Menata" loading="lazy"></div>
+              <div class="demo" id="demoTaverna"><p class="demo-label" data-en="Small demo">Demo e vogël</p>
+                <label><span data-en="Dish">Pjata</span><input type="text" id="dish" maxlength="22" value="Pjata e ditës" autocomplete="off"></label>
+                <button type="button" class="switch" id="dishOn" role="switch" aria-checked="true"><span data-en="Available">Në dispozicion</span><i aria-hidden="true"></i></button>
+                <p class="result" id="dishOut" aria-live="polite"></p></div>
+            </div>
+            <div class="about">
+              <p class="big" data-en="The menu, gallery and opening hours change from a panel, without touching code.">Menuja, galeria dhe orari ndërrohen nga një panel, pa prekur kodin.</p>
+              <p data-en="A site in two languages for a traditional tavern in Prishtina. Built in a team with Eros Dika, and I have 85+ commits.">Faqe në dy gjuhë për një tavernë tradicionale në Prishtinë. E bëjmë në ekip, me Eros Dikën, dhe unë kam mbi 85 commit‑e.</p>
+              <ul class="tags"><li>React</li><li>Express</li><li>SQLite</li></ul>
+              <p class="row"><a class="button" href="https://taverna-menata-production.up.railway.app" target="_blank" rel="noopener" data-en="Visit the tavern">Hape tavernën</a></p>
+            </div>
           </div>
-        </div>
-        <ol class="rows" id="rows">
-          <li data-tools="React Express">
-            <h3><button type="button" aria-expanded="false" aria-controls="p1"><span class="name">Taverna Menata</span><span class="peek" data-en="A tavern in Prishtina">Një tavernë në Prishtinë</span></button></h3>
-            <div class="panel" id="p1"><div><div class="work">
-              <img src="img/taverna.webp" width="1280" height="860" alt="Taverna Menata" loading="lazy">
-              <div><p class="big" data-en="A tavern whose owners can change the menu and gallery themselves, without touching code.">Një tavernë ku menuja dhe galeria ndërrohen nga një panel, pa prekur kodin.</p>
-              <p data-en="Built in a team with Eros Dika. I have 85+ commits, and we're still improving it.">E bëjmë në ekip, me Eros Dikën. Unë kam mbi 85 commit‑e dhe ende e përmirësojmë.</p>
-              <p class="stack">React, Express, SQLite</p>
-              <a class="button" href="https://taverna-menata-production.up.railway.app" target="_blank" rel="noopener" data-en="Visit the tavern">Hape tavernën</a></div>
-            </div></div></div>
-          </li>
-          <li data-tools="Next.js React TypeScript Tailwind">
-            <h3><button type="button" aria-expanded="false" aria-controls="p2"><span class="name">Illyrian Gym</span><span class="peek" data-en="A gym in Ferizaj">Një gym në Ferizaj</span></button></h3>
-            <div class="panel" id="p2"><div><div class="work">
-              <img src="img/illyrian.webp" width="1280" height="860" alt="Illyrian Gym" loading="lazy">
-              <div><p class="big" data-en="Schedule, programs, trainers and a BMI calculator, for a gym in Ferizaj.">Orari, programet, trajnerët dhe një kalkulator BMI, për një gym në Ferizaj.</p>
+        </article>
+        <article class="project g-ink" id="illyrian">
+          <h3 class="project-name" data-split>Illyrian Gym</h3>
+          <div class="project-body">
+            <div class="show">
+              <div class="shot"><img src="img/illyrian.webp" width="1280" height="860" alt="Illyrian Gym" loading="lazy"></div>
+              <div class="demo" id="demoGym"><p class="demo-label" data-en="Small demo">Demo e vogël</p>
+                <label><span data-en="Height">Gjatësia</span><output id="heightOut"></output><input type="range" id="height" min="140" max="210" value="175"></label>
+                <label><span data-en="Weight">Pesha</span><output id="weightOut"></output><input type="range" id="weight" min="40" max="140" value="70"></label>
+                <p class="result"><strong id="bmi"></strong> BMI</p>
+                <p class="note" data-en="A general measure for adults. It doesn't count muscle.">Tregues i përgjithshëm për të rritur. Nuk e llogarit masën muskulore.</p></div>
+            </div>
+            <div class="about">
+              <p class="big" data-en="Schedule, programs, trainers and a BMI calculator, for a gym in Ferizaj.">Orari, programet, trajnerët dhe një kalkulator BMI, për një gym në Ferizaj.</p>
               <p data-en="Sign-up opens straight in WhatsApp, so the gym needs no extra system.">Anëtarësimi hapet direkt në WhatsApp, që gym‑it të mos i duhet sistem shtesë.</p>
-              <p class="stack">Next.js, TypeScript, Tailwind</p>
-              <a class="button" href="https://illyrian-gym.vercel.app" target="_blank" rel="noopener" data-en="Visit the gym">Hape gym‑in</a></div>
-            </div></div></div>
-          </li>
-          <li data-tools="React Leaflet">
-            <h3><button type="button" aria-expanded="false" aria-controls="p3"><span class="name">Save the Food</span><span class="peek" data-en="Food that finds people">Ushqimi që gjen njerëz</span></button></h3>
-            <div class="panel" id="p3"><div><div class="work">
-              <img src="img/savefood.webp" width="1280" height="860" alt="Save the Food" loading="lazy">
-              <div><p class="big" data-en="A business posts its surplus, a volunteer finds it on the map and picks it up before it's thrown away.">Biznesi e publikon tepricën, vullnetari e gjen në hartë dhe e merr para se të hidhet.</p>
-              <p data-en="Each pickup is confirmed with a 4-digit code. The numbers on the site are demo data for now.">Çdo marrje vërtetohet me një kod 4‑shifror. Numrat në faqe janë ende të dhëna demo.</p>
-              <p class="stack">React, Vite, Leaflet</p>
-              <a class="button" href="https://save-the-food-tau.vercel.app" target="_blank" rel="noopener" data-en="Visit Save the Food">Hape Save the Food</a></div>
-            </div></div></div>
-          </li>
-          <li data-tools="Next.js React TypeScript Tailwind Supabase">
-            <h3><button type="button" aria-expanded="false" aria-controls="p4"><span class="name">WasteWise</span><span class="peek" data-en="In progress">Në ndërtim</span></button></h3>
-            <div class="panel" id="p4"><div><div class="work">
-              <img src="img/wastewise.webp" width="1280" height="860" alt="WasteWise" loading="lazy">
-              <div><p class="big" data-en="Report waste, find a recycling point, join a clean-up. It starts with Prishtina.">Raporto mbeturina, gjeje një pikë riciklimi, bashkohu në një pastrim. Fillon me Prishtinën.</p>
-              <p data-en="I'm building it now, so it isn't public yet.">Po e ndërtoj tash, prandaj ende s'është publike.</p>
-              <p class="stack">Next.js, Supabase, PostGIS</p></div>
-            </div></div></div>
-          </li>
-          <li data-tools="">
-            <h3><button type="button" aria-expanded="false" aria-controls="p5"><span class="name">Shkolla Events</span><span class="peek" data-en="Events by students">Evente prej nxënësve</span></button></h3>
-            <div class="panel" id="p5"><div><div class="work">
-              <img src="img/shkolla.webp" width="1280" height="860" alt="Shkolla Events" loading="lazy">
-              <div><p class="big" data-en="Create an event, register students and follow the preparations in one place.">Krijo një event, regjistro nxënësit dhe ndiqi përgatitjet në një vend.</p>
+              <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Tailwind</li></ul>
+              <p class="row"><a class="button" href="https://illyrian-gym.vercel.app" target="_blank" rel="noopener" data-en="Visit the gym">Hape gym‑in</a></p>
+            </div>
+          </div>
+        </article>
+        <article class="project g-sky" id="savefood">
+          <h3 class="project-name" data-split>Save the Food</h3>
+          <div class="project-body">
+            <div class="show">
+              <div class="shot"><img src="img/savefood.webp" width="1280" height="860" alt="Save the Food" loading="lazy"></div>
+              <div class="demo" id="demoFood"><p class="demo-label" data-en="Small demo">Demo e vogël</p>
+                <ol class="steps" id="foodSteps"><li></li><li></li><li></li><li></li></ol>
+                <p class="result" id="foodOut" aria-live="polite"></p>
+                <button type="button" class="button" id="foodNext"></button></div>
+            </div>
+            <div class="about">
+              <p class="big" data-en="A business posts its surplus food, a volunteer finds it on the map and picks it up before it's thrown away.">Biznesi e publikon ushqimin e tepërt, vullnetari e gjen në hartë dhe e merr para se të hidhet.</p>
+              <p data-en="For Prishtina. The numbers you see on the site are demo data for now.">Për Prishtinën. Numrat që sheh në faqe janë ende të dhëna demo.</p>
+              <ul class="tags"><li>React</li><li>Vite</li><li>Leaflet</li></ul>
+              <p class="row"><a class="button" href="https://save-the-food-tau.vercel.app" target="_blank" rel="noopener" data-en="Visit the site">Hape faqen</a> <a class="button line" href="https://github.com/luanasherifi12-sys/save-the-food" target="_blank" rel="noopener" data-en="See the code">Shihe kodin</a></p>
+            </div>
+          </div>
+        </article>
+        <article class="project g-yellow" id="wastewise">
+          <h3 class="project-name" data-split>WasteWise</h3>
+          <div class="project-body">
+            <div class="show">
+              <div class="shot"><img src="img/wastewise.webp" width="1280" height="860" alt="WasteWise" loading="lazy"></div>
+              <div class="demo" id="demoWaste"><p class="demo-label" data-en="Small demo">Demo e vogël</p>
+                <div class="map" id="map" role="group" aria-label="Harta"><svg viewBox="0 0 260 150" aria-hidden="true" preserveAspectRatio="none"><path d="M0 104C70 88 110 130 260 96M62 0C70 60 40 90 58 150M176 0C160 50 200 90 184 150M0 40C90 52 170 20 260 44"/></svg></div>
+                <p class="result" id="wasteOut" aria-live="polite"></p>
+                <button type="button" class="button" id="wasteAdd" data-en="Drop a report">Vendose një raport</button></div>
+            </div>
+            <div class="about">
+              <p class="big" data-en="Report waste with a photo, follow the report until it is solved, find a recycling point.">Raporto mbeturina me foto, ndiqe raportin deri në zgjidhje, gjeje një pikë riciklimi.</p>
+              <p data-en="It starts with Prishtina. I'm building it now, so it isn't public yet.">Fillon me Prishtinën. Po e ndërtoj tash, prandaj ende s'është publike.</p>
+              <ul class="tags"><li>Next.js</li><li>Supabase</li><li>PostGIS</li></ul>
+              <p class="row"><span class="building" data-en="In progress">Në ndërtim</span></p>
+            </div>
+          </div>
+        </article>
+        <article class="project g-tomato" id="shkolla">
+          <h3 class="project-name" data-split>Shkolla Events</h3>
+          <div class="project-body">
+            <div class="show">
+              <div class="shot"><img src="img/shkolla.webp" width="1280" height="860" alt="Shkolla Events" loading="lazy"></div>
+              <div class="demo" id="demoEvents"><p class="demo-label" data-en="Small demo">Demo e vogël</p>
+                <label><span data-en="Event">Eventi</span><input type="text" id="eventName" maxlength="24" value="Panairi i shkencës" autocomplete="off"></label>
+                <p class="result" id="eventOut" aria-live="polite"></p>
+                <div class="seats" aria-hidden="true"><i id="seats"></i></div>
+                <button type="button" class="button" id="join" data-en="Register">Regjistrohu</button></div>
+            </div>
+            <div class="about">
+              <p class="big" data-en="Create an event, register students and follow the preparations in one place.">Krijo një event, regjistro nxënësit dhe ndiqi përgatitjet në një vend.</p>
               <p data-en="Built without a framework, to understand the basics well.">E bërë pa framework, për t'i kuptuar mirë bazat.</p>
-              <p class="stack">HTML, CSS, JavaScript</p>
-              <a class="button" href="https://shkolla-events.vercel.app" target="_blank" rel="noopener" data-en="Visit Shkolla Events">Hape Shkolla Events</a></div>
-            </div></div></div>
-          </li>
-        </ol>
+              <ul class="tags"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+              <p class="row"><a class="button" href="https://shkolla-events.vercel.app" target="_blank" rel="noopener" data-en="Visit the events">Hape eventet</a></p>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -167,11 +227,15 @@
       <div class="dna">
         <label for="name" data-en="Write your name in DNA">Shkruaje emrin tënd në ADN</label>
         <input id="name" type="text" maxlength="12" value="Luana" autocomplete="off" spellcheck="false">
-        <div class="strand" id="strand"></div>
+        <canvas class="helix" id="helix" aria-hidden="true"></canvas>
+        <div class="strand" id="strand" role="group"></div>
         <div class="dna-info">
           <p id="decode" role="status"></p>
-          <p data-en="Every letter is 8 bits in a computer, and every two bits become one base: 00 is A, 01 is C, 10 is G, 11 is T. Scientists have really stored books this way.">Çdo shkronjë në kompjuter është 8 bit, dhe çdo dy bit bëhen një bazë: 00 është A, 01 është C, 10 është G, 11 është T. Shkencëtarët vërtet kanë ruajtur libra kështu.</p>
-          <button type="button" class="button" id="poster" data-en="Download your strand">Shkarkoje vargun tënd</button>
+          <p data-en="Every letter is 8 bits, and every two bits become one base: 00 is A, 01 is C, 10 is G, 11 is T. Touch a base to change it. In biology that's called a point mutation.">Çdo shkronjë është 8 bit, dhe çdo dy bit bëhen një bazë: 00 është A, 01 është C, 10 është G, 11 është T. Preke një bazë për ta ndërruar. Në biologji kjo quhet mutacion pikësor.</p>
+          <p class="row">
+            <button type="button" class="button" id="repair" data-en="Repair it">Riparoje</button>
+            <button type="button" class="button line" id="poster" data-en="Download it">Shkarkoje</button>
+          </p>
         </div>
       </div>
       <div class="play">
@@ -212,8 +276,8 @@ def remaining(codes, guess, answer):
       <div class="tall" data-stage="A2" style="--tall:1.9">
         <div class="stage">
           <svg class="glyph" aria-hidden="true"><path/></svg>
-          <div class="inside aside">
-            <h2 tabindex="-1" data-en="And you?">A flasim?</h2>
+          <div class="inside under">
+            <h2 tabindex="-1" data-split data-en="And you?">A flasim?</h2>
             <p class="big" data-en="Do you have an idea, a question or a project for school? You'll find me on GitHub.">Ke një ide, një pyetje ose një projekt për shkollë? Më gjen në GitHub.</p>
             <p class="row">
               <a class="button" href="https://github.com/luanasherifi12-sys" target="_blank" rel="noopener" data-en="Open my GitHub">Hape GitHub‑in tim</a>
@@ -240,6 +304,7 @@ def remaining(codes, guess, answer):
   </main>
   <script src="letters.js"></script>
   <script src="script.js"></script>
+  <script src="projects.js"></script>
   <script src="games.js"></script>
 </body>
 </html>

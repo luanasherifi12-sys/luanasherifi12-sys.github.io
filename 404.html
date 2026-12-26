@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404, Luana Sherifi</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .lost { display: flex; flex-direction: column; height: 100svh; min-height: 34rem; background: var(--ink); color: var(--pale); }
+    .lost svg { flex: 1; width: 100%; min-height: 0; }
+    .lost div { padding: 1.5rem var(--gutter) 2.5rem; display: grid; gap: 1rem; justify-items: start; }
+    .lost .button { --on: var(--yellow); --bg: var(--ink); }
+  </style>
+</head>
+<body>
+  <main class="lost">
+    <svg id="fallen" viewBox="0 0 1130 420" aria-hidden="true"></svg>
+    <div><h2>Kjo shkronjë ka rënë.</h2><p class="big">Faqja që e kërkove s'ekziston. This page doesn't exist.</p><a class="button" href="/">Kthehu te LUANA</a></div>
+  </main>
+  <script src="/letters.js"></script>
+  <script>
+    const colors = ["#ffb3d9", "#2447c8", "#f4562f", "#a9d5f7", "#ffd640"];
+    document.getElementById("fallen").innerHTML = [..."LUANA"].map((type, i) =>
+      `<path fill="${colors[i]}" fill-rule="evenodd" d="${letter(type, 150, 330)}" transform="${i === 3 ? "translate(905 240) rotate(90)" : `translate(${40 + i * 180 + (i === 4 ? 160 : 0)} 60)`}"/>`).join("");
+  </script>
+</body>
+</html>
