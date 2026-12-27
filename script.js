@@ -26,6 +26,7 @@ function setLang(next) {
     button.textContent = t("EN", "SQ");
     button.setAttribute("aria-label", t("Switch to English", "Kalo në shqip"));
   });
+  all("[data-cv]").forEach((link) => { link.href = t("Luana-Sherifi-CV.pdf", "Luana-Sherifi-CV-EN.pdf"); });
   store.set("lang", lang);
   onLanguage.forEach((redraw) => redraw());
 }
@@ -54,7 +55,11 @@ requestAnimationFrame(loop);
 /* ---------- The name: five columns on springs. The mouse pulls them wide, and a grip bends them ---------- */
 const PAD = 14;
 const isPhone = () => innerWidth <= 800; // the same breakpoint as in style.css
-const LABEL = () => (isPhone() ? 128 : 46); // room for the chapter name under the letter
+let rem = 16;
+const readRem = () => { rem = parseFloat(getComputedStyle(root).fontSize); }; // bigger when the visitor chose bigger text
+addEventListener("resize", readRem);
+readRem();
+const LABEL = () => (isPhone() ? 8 : 2.9) * rem; // room for the chapter name under the letter
 
 function makeWord(el, { intro = false, rise = () => 1 } = {}) {
   const cols = all(".col", el).map((a, i) => ({ a, i, svg: a.querySelector("svg"), path: a.querySelector("path"), type: a.dataset.letter, size: 1, speed: 0, joint: 0.5, bend: { x: 0, y: 0, vx: 0, vy: 0, at: 0.4 } }));
@@ -85,7 +90,7 @@ function makeWord(el, { intro = false, rise = () => 1 } = {}) {
   });
   el.addEventListener("pointerleave", () => { pull = null; jointGoal = 0.5; });
   cols.forEach((c) => {
-    c.a.addEventListener("focus", () => { if (c.a.matches(":focus-visible")) pull = (c.i + 0.5) / 5; });
+    c.a.addEventListener("focus", () => { if (c.a.matches(":focus-visible")) { pull = (c.i + 0.5) / 5; born = Infinity; } }); // the keyboard doesn't wait for the opening
     c.a.addEventListener("blur", () => { pull = null; });
   });
 
@@ -347,8 +352,9 @@ const ceiling = () => (isPhone() ? PAD : 78); // letters stay below the navigati
     sx += (mx - sx) * 0.08;
     sy += (my - sy) * 0.08;
     const out = span(go, 0.05, 0.85);
-    const spots = isPhone() ? tall : wide;
-    const last = isPhone() ? 2 : 1;
+    const upright = isPhone() && h > w; // three rows need a tall screen
+    const spots = upright ? tall : wide;
+    const last = upright ? 2 : 1;
     const high = tiles[0].offsetHeight;
     const free = [ceiling() + high, h - 10 - last * (high + 10)]; // between the first row and the others
     title.style.transform = `translateY(${(free[0] + free[1]) / 2 - h / 2}px) scale(${mix(0.35, 1, span(go, 0.05, 0.75))})`;
